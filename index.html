@@ -49,7 +49,7 @@ output, .number { font-variant-numeric: tabular-nums; }
 .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: .72rem; }
 .options { display: grid; gap: 6px; align-items: start; }
 .options button { font-size: .81rem; text-align: left; }
-.panels { display:grid; grid-template-rows: minmax(0,.88fr) repeat(2,minmax(0,1fr)); gap: 8px; min-height: 0; }
+.panels { display:grid; grid-template-rows: auto minmax(0,.88fr) repeat(2,minmax(0,1fr)); gap: 8px; min-height: 0; }
 .pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; min-height: 0; }
 .pane { display: grid; gap: 3px; grid-template-rows: auto minmax(0,1fr); padding: 8px 10px 5px; }
 .pane-header { display:flex; align-items:center; gap: 5px; min-width: 0; }
@@ -63,14 +63,21 @@ canvas { width: 100%; height: 100%; min-width: 0; min-height: 0; display:block; 
 .key-h { color: var(--green); }
 .key-t { color: var(--rust); }
 .key-j { color: var(--violet); }
-.ref { padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; justify-content: center; }
-.ref dl, .readouts { margin: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
-.ref dl div, .readouts div { display: grid; gap: 2px; padding: 5px 6px; background: var(--soft); border-radius: 5px; }
-.ref dt, .readouts dt { color: var(--muted); font-size: .72rem; white-space: nowrap; }
-.ref dd, .readouts dd { margin: 0; font-size: .9rem; font-weight: 720; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.current-values { display: grid; gap: 5px; margin-top: auto; }
-.readouts { grid-template-columns: 1fr; }
-.readouts div { grid-template-columns: 1fr auto; align-items: baseline; }
+.dynamic-readings {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px 18px;
+  align-items: center; padding: 6px 10px;
+}
+.dynamic-readings table { width: 100%; border-collapse: collapse; }
+.dynamic-readings th, .dynamic-readings td { padding: 3px 7px; }
+.dynamic-readings thead th { color: var(--muted); font-size: .74rem; }
+.dynamic-readings th:first-child { text-align: left; }
+.dynamic-readings td { text-align: center; font-size: clamp(.98rem,1.42vw,1.24rem); font-weight: 750; }
+.dynamic-readings tbody th { font-size: .82rem; }
+.dynamic-readings tbody tr + tr { border-top: 1px solid var(--line); }
+.sample-result[data-complete] { background: #e4f1f8; color: #103e5a; }
+.reading-details { font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.reading-details p + p { margin-top: 5px; }
+.reading-details output { color: var(--ink); font-weight: 700; }
 .transport {
   grid-column: 1 / -1; padding: 6px 9px; display: flex; justify-content: space-between;
   align-items: center; gap: 8px;
@@ -120,15 +127,8 @@ meter { width: 100%; height: 14px; accent-color: var(--green); }
   .controls select { margin-top: 2px; padding: 3px 2px; font-size: .72rem; }
   .options { grid-column: 1/-1; display: flex; gap: 4px; flex-wrap: wrap; }
   .options button, .switcher button { font-size: .74rem; padding: 3px 6px; }
-  .current-values { grid-column: 1/-1; gap: 2px; }
-  .current-values h3 { display:none; }
-  .readouts { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; }
-  .readouts div { display:block; padding: 2px 3px; }
-  .readouts dt { display:block; font-size:.65rem; white-space:normal; }
-  .readouts dd { display:block; font-size:.69rem; }
-  .readouts dt .quiet { font-size:inherit; }
   .mobile-only { display: flex; }
-  .panels { grid-template: minmax(0,1fr) / minmax(0,1fr); gap: 4px; }
+  .panels { grid-template: auto minmax(0,1fr) / minmax(0,1fr); gap: 4px; }
   .panels .scene-pair { grid-template: repeat(2,minmax(0,1fr)) / minmax(0,1fr); gap: 4px; }
   .panels .chart-pair { display: contents; }
   .panels .pane { padding: 4px 6px; }
@@ -137,11 +137,12 @@ meter { width: 100%; height: 14px; accent-color: var(--green); }
   .panels:not([data-view=coverage]) [data-chart=coverage],
   .panels:not([data-view=rates]) [data-chart=rates],
   .panels:not([data-view=current]) [data-chart=current] { display:none; }
-  .panels[data-view=current] { grid-template-rows: minmax(0,1fr) auto; }
-  .ref { padding: 5px 7px; gap: 3px; }
-  .ref dl { grid-template-columns: 1fr; gap: 2px; }
-  .ref dl div { grid-template-columns: 1fr auto; align-items: baseline; padding: 2px 4px; }
-  .ref dd { font-size: .76rem; }
+  .dynamic-readings { grid-template-columns: minmax(0,1fr); gap: 4px; padding: 4px 6px; }
+  .dynamic-readings th, .dynamic-readings td { padding: 2px 4px; }
+  .dynamic-readings thead th { font-size: .69rem; }
+  .dynamic-readings tbody th { font-size: .75rem; }
+  .reading-details { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: .65rem; }
+  .reading-details p + p { margin-top: 0; }
   .transport { padding: 4px 5px; gap: 4px; }
   .transport .actions { gap:3px; }
   .transport button, .clock { font-size: .74rem; }
@@ -301,22 +302,37 @@ meter { width: 100%; height: 14px; accent-color: var(--green); }
       <div class="options">
         <button id="open-advanced">Controles avançados</button><button data-open-dialog="notes">Escopo e hipóteses</button>
       </div>
-      <div class="current-values">
-        <h3>Etapas · instante atual</h3>
-        <dl class="readouts">
-          <div><dt>Recobrimento</dt><dd id="theta-now"></dd></div>
-          <div><dt>j (µA cm⁻²)</dt><dd id="current-now"></dd></div>
-          <div><dt>H₂ acum. <span class="quiet">(nmol cm⁻²)</span></dt><dd id="hydrogen-now"></dd></div>
-        </dl>
-      </div>
     </aside>
     <div class="switcher mobile-only" role="tablist" aria-label="Painel da HER dinâmica">
       <button id="view-scene" role="tab" aria-controls="scene" data-view="scene" aria-selected="true">Cena</button>
       <button id="view-coverage" role="tab" aria-controls="coverage-panel" data-view="coverage" aria-selected="false" tabindex="-1">Recobrimento</button>
       <button id="view-rates" role="tab" aria-controls="rates-panel" data-view="rates" aria-selected="false" tabindex="-1">Taxas</button>
-      <button id="view-current" role="tab" aria-controls="current-panel stationary" data-view="current" aria-selected="false" tabindex="-1">Corrente</button>
+      <button id="view-current" role="tab" aria-controls="current-panel" data-view="current" aria-selected="false" tabindex="-1">Corrente</button>
     </div>
     <div class="panels" data-view="scene">
+      <section class="dynamic-readings card" aria-label="Comparação das leituras da rota selecionada">
+        <table aria-label="Recobrimento e corrente faradaica">
+          <thead>
+            <tr><th scope="col">Leitura</th><th scope="col">Recobrimento θ</th><th scope="col">j (µA cm⁻²)</th></tr>
+          </thead>
+          <tbody>
+            <tr id="sample-result" class="sample-result">
+              <th scope="row" id="sample-time">Instante atual · 0,0 s</th>
+              <td><output id="theta-now"></output></td>
+              <td><output id="current-now"></output></td>
+            </tr>
+            <tr>
+              <th scope="row">Estado estacionário</th>
+              <td><output id="theta-ss"></output></td>
+              <td><output id="current-ss"></output></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="reading-details">
+          <p>H₂ acumulado <output id="hydrogen-now"></output> nmol cm⁻²</p>
+          <p>Escala de relaxação τ<sub>lin</sub> <output id="tau"></output> s</p>
+        </div>
+      </section>
       <div class="pair scene-pair" id="scene">
         <section class="pane card">
           <div class="pane-header"><h3>Sítios superficiais</h3><span class="quiet">Esquema</span><span class="help" data-tip="Sítios preenchidos indicam H*. A chegada do íon hidrônio (H₃O⁺), a ocupação e os eventos de formação de H₂ são representações esquemáticas."></span></div>
@@ -337,20 +353,10 @@ meter { width: 100%; height: 14px; accent-color: var(--green); }
           <canvas id="rates" role="img" aria-label="Taxas de eventos de Volmer, Heyrovský e Tafel, em nanomoles por centímetro quadrado por segundo"></canvas>
         </section>
       </div>
-      <div class="pair chart-pair">
-        <section class="pane card" id="current-panel" data-chart="current">
-          <div class="pane-header" id="kinetic-current-heading"><h3>Corrente faradaica</h3><span class="quiet">j</span><span class="help" data-tip="Volmer e Heyrovský transferem um elétron por evento. No estado estacionário, j = −2F r(H₂)."></span></div>
-          <canvas id="current" role="img" aria-label="Densidade de corrente faradaica em microampères por centímetro quadrado em função do tempo"></canvas>
-        </section>
-        <section class="ref card" id="stationary" data-chart="current">
-          <div class="pane-header"><h3 id="ss-heading">Referência estacionária analítica</h3><span id="ss-kinetic-help" class="help" data-tip="Valores calculados para os parâmetros atuais. τlin descreve a relaxação de pequenas perturbações perto do estado estacionário."></span></div>
-          <dl>
-            <div><dt>Recobrimento θ<sub>ss</sub></dt><dd id="theta-ss"></dd></div>
-            <div><dt>j<sub>ss</sub> (µA cm⁻²)</dt><dd id="current-ss" aria-live="polite"></dd></div>
-            <div><dt>Escala τ<sub>lin</sub> (s)</dt><dd id="tau"></dd></div>
-          </dl>
-        </section>
-      </div>
+      <section class="pane card" id="current-panel" data-chart="current">
+        <div class="pane-header"><h3>Corrente faradaica</h3><span class="quiet">j</span><span class="help" data-tip="Volmer e Heyrovský transferem um elétron por evento. No estado estacionário, j = −2F r(H₂)."></span></div>
+        <canvas id="current" role="img" aria-label="Densidade de corrente faradaica em microampères por centímetro quadrado em função do tempo"></canvas>
+      </section>
     </div>
     <footer class="transport card">
       <div class="actions"><button class="primary" id="play">Iniciar</button><button id="reset">Reiniciar</button></div>
@@ -441,7 +447,7 @@ meter { width: 100%; height: 14px; accent-color: var(--green); }
   <details><summary>Taxas, balanço e corrente</summary><p>vV = kV c(H₃O⁺)(1 − θ), vH = kH c(H₃O⁺)θ, vT = kT θ². O balanço é Γs dθ/dt = vV − vH − 2vT. A taxa de H₂ é vH + vT. A corrente j = −F(vV + vH) tende a −2F r(H₂) no estado estacionário.</p></details>
   <details><summary>Parâmetros e limites</summary><p>kV e kH usam k(η) = kref exp[−αF(η − ηref)/(RT)] com ηref = −100 mV. kT é independente do potencial nesta parametrização. Os parâmetros descrevem cenários didáticos. O módulo dinâmico exclui a região próxima do equilíbrio, fluxos inversos, dupla camada e transporte de massa.</p></details>
   <details><summary>Pré-equilíbrio e ocupação</summary><p>O Módulo II compara três valores de ΛV = KV a(H₃O⁺). O recobrimento previsto decorre do pré-equilíbrio de Volmer sob a hipótese de sítios equivalentes. As três ocupações não fornecem energias de adsorção ou uma curva quantitativa de atividade.</p></details>
-  <details><summary>Leitura dos gráficos e das cenas</summary><p>A execução termina aos 5 s e os três gráficos mostram o mesmo instante. A referência estacionária é calculada à parte e permanece disponível mesmo quando o transiente leva mais de 5 s. A escala τlin informa a relaxação de pequenas perturbações perto do estado estacionário. As cenas mostram esquematicamente ocupação e desprendimento de H₂.</p></details>
+  <details><summary>Leitura dos gráficos e das cenas</summary><p>A execução termina aos 5 s e os três gráficos mostram o mesmo instante. Na tabela, a linha Aos 5 s fica destacada no fim da execução. A linha Estado estacionário é calculada separadamente e permanece disponível mesmo quando o transiente leva mais de 5 s. A escala τlin informa a relaxação de pequenas perturbações perto do estado estacionário. As cenas mostram esquematicamente ocupação e desprendimento de H₂.</p></details>
   <div class="actions"><button data-close="notes">Fechar</button></div>
 </dialog>
 <script id="kinetics">
@@ -768,10 +774,11 @@ function plot(id, properties, low, high, unit, point, time, scale = 1) {
   ctx.fillText(unit, left, 10);
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
-  for (let i = 0; i <= 3; i++) {
-    const value = low + (high - low) * i / 3;
+  const tickIntervals = Math.min(3, Math.max(1, Math.floor((bottom - top) / 18)));
+  for (let i = 0; i <= tickIntervals; i++) {
+    const value = low + (high - low) * i / tickIntervals;
     const digits = id === "current"
-      ? Math.min(3, Math.max(0, Math.ceil(-Math.log10((high - low) / 3))))
+      ? Math.min(3, Math.max(0, Math.ceil(-Math.log10((high - low) / tickIntervals))))
       : id === "coverage" ? 2 : high >= 10 ? 1 : 3;
     ctx.strokeStyle = "#dce5ed";
     line(ctx, left, y(value), right, y(value));
@@ -825,7 +832,7 @@ function drawMicro(point, time) {
   const dimensions = surface(get("micro"));
   if (!dimensions) return;
   const {context: ctx, width, height} = dimensions;
-  const base = height * .72;
+  const base = Math.max(12, Math.min(height * .72, height - 21));
   const count = 18;
   const radius = Math.min(6.5, width / 52, height / 13);
   const spacing = (width - 26) / (count - 1);
@@ -916,6 +923,9 @@ const DISPLAY_DURATION = 5;
 function render(time) {
   if (!samples || get("dynamic").hidden) return;
   const point = atTime(samples, model, time);
+  const completed = time === DISPLAY_DURATION;
+  get("sample-result").toggleAttribute("data-complete", completed);
+  write("sample-time", completed ? "Aos 5 s" : "Instante atual · " + number(time, 1) + " s");
   write("theta-now", number(point.theta, 3));
   write("current-now", currentLabel(point.current));
   write("hydrogen-now", number(point.totalHydrogen * 1e9, 3));
