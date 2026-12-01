@@ -1,0 +1,1410 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Eletrocatálise · Desprendimento de hidrogênio</title>
+<style>
+:root {
+  font-family: system-ui, sans-serif; color: #182940; background: #e7edf2;
+  --muted: #486078; --line: #d1dce7; --ink: #182940; --blue: #0c5073;
+  --green: #067567; --rust: #ad3e20; --violet: #654593; --soft: #f0f5f9;
+}
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; place-items: center; overflow: hidden; }
+button, select, input { font: inherit; }
+button, select, input[type=number] {
+  background: white; border: 1px solid #a8bdcc; border-radius: 7px; color: var(--ink);
+}
+button { cursor: pointer; padding: .36em .74em; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible {
+  outline: 3px solid #0879bf; outline-offset: 2px;
+}
+button[aria-selected=true], .primary { background: var(--blue); border-color: var(--blue); color: white; }
+button:disabled { opacity: .56; cursor: default; }
+[hidden] { display: none !important; }
+.app {
+  width: min(100vw, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9;
+  padding: clamp(9px, 1.3vw, 20px); background: #f5f8fb;
+  display: grid; gap: 9px; grid-template-rows: auto minmax(0, 1fr);
+}
+header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(1.2rem, 2.45vw, 2.35rem); letter-spacing: -.045em; line-height: 1.02; }
+.subtitle { margin-top: 4px; color: var(--muted); font-size: .85rem; }
+.tabs, .switcher, .actions { display: flex; gap: 5px; align-items: center; }
+.tabs button, .switcher button { white-space: nowrap; font-size: .87rem; }
+.dynamic { display: grid; grid-template: minmax(0,1fr) auto / minmax(175px, 19%) minmax(0,1fr); gap: 9px; min-height: 0; }
+.card { background: white; border: 1px solid var(--line); border-radius: 10px; min-width: 0; min-height: 0; }
+.controls { padding: clamp(9px,1.35vw,18px); display:flex; flex-direction: column; gap: clamp(8px,1.38vw,20px); }
+h2 { font-size: 1.02rem; }
+h3 { font-size: clamp(.8rem,1.2vw,1.07rem); line-height: 1.12; }
+label { display: block; font-size: .86rem; font-weight: 640; }
+select { width: 100%; margin-top: 5px; padding: 6px 5px; font-size: .82rem; }
+input[type=range] { width: 100%; margin: 3px 0 0; accent-color: var(--blue); }
+output, .number { font-variant-numeric: tabular-nums; }
+.eta-line { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; white-space: nowrap; }
+.eta-line output { color: var(--blue); font-weight: 750; font-size: .9rem; }
+.scale { display: flex; justify-content: space-between; color: var(--muted); font-size: .72rem; }
+.options { display: grid; gap: 6px; align-items: start; }
+.options button { font-size: .81rem; text-align: left; }
+.panels { display:grid; grid-template-rows: minmax(0,.88fr) repeat(2,minmax(0,1fr)); gap: 8px; min-height: 0; }
+.pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; min-height: 0; }
+.pane { display: grid; gap: 3px; grid-template-rows: auto minmax(0,1fr); padding: 8px 10px 5px; }
+.pane-header { display:flex; align-items:center; gap: 5px; min-width: 0; }
+.pane-header .quiet { margin-left:auto; }
+.quiet, .key { color: var(--muted); font-size: .72rem; }
+canvas { width: 100%; height: 100%; min-width: 0; min-height: 0; display:block; }
+.scene { border-radius: 5px; }
+.rate-key { display: flex; flex-wrap: wrap; gap: 9px; margin-left:auto; white-space: nowrap; }
+.rate-key b { font-weight: 650; }
+.key-v { color: var(--blue); }
+.key-h { color: var(--green); }
+.key-t { color: var(--rust); }
+.key-j { color: var(--violet); }
+.ref { padding: 9px 10px; display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+.ref dl, .readouts { margin: 0; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 5px; }
+.ref dl div, .readouts div { display: grid; gap: 2px; padding: 5px 6px; background: var(--soft); border-radius: 5px; }
+.ref dt, .readouts dt { color: var(--muted); font-size: .72rem; white-space: nowrap; }
+.ref dd, .readouts dd { margin: 0; font-size: .9rem; font-weight: 720; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.current-values { display: grid; gap: 5px; margin-top: auto; }
+.readouts { grid-template-columns: 1fr; }
+.readouts div { grid-template-columns: 1fr auto; align-items: baseline; }
+.transport {
+  grid-column: 1 / -1; padding: 6px 9px; display: flex; justify-content: space-between;
+  align-items: center; gap: 8px;
+}
+.transport button { font-size: .88rem; }
+.clock { font-weight: 750; font-size: .9rem; white-space: nowrap; }
+.phase { font-size: .76rem; color: var(--muted); text-align: right; }
+.help { position: relative; display: inline-flex; flex: none; }
+.help button { padding: 0; height: 19px; width: 19px; border-radius: 50%; font-size: .72rem; font-weight: 750; }
+.tip {
+  display: none; position: fixed; z-index: 5; max-width: min(260px,calc(100vw - 20px));
+  padding: 8px 10px; background: #182940; color: white; border-radius: 6px;
+  font-size: .77rem; line-height: 1.38; box-shadow: 0 3px 14px #16294040;
+}
+.help[data-open] .tip { display: block; }
+dialog { padding: 16px; width: min(500px,calc(100vw - 20px)); max-height: 92dvh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); }
+dialog::backdrop { background: #16294099; }
+dialog h2 { margin-bottom: 12px; }
+dialog p, dialog li { line-height: 1.42; font-size: .88rem; }
+dialog details { padding: 8px 0; border-bottom: 1px solid var(--line); }
+dialog details p { margin: 7px 0 2px; }
+summary { cursor: pointer; font-weight: 650; }
+.form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 10px; }
+.form-grid input { display: block; width: 100%; margin-top: 4px; padding: 5px; }
+dialog .actions { justify-content: flex-end; margin-top: 12px; }
+.equilibrium { display: grid; min-height: 0; grid-template-columns: minmax(175px, 22%) minmax(0,1fr); gap: 9px; }
+.eq-main { display: grid; padding: clamp(10px, 2vw, 25px); grid-template-rows: auto minmax(0,1fr) auto; gap: 10px; }
+.eq-main p { color: var(--muted); font-size: .86rem; }
+.comparison { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; align-content: center; }
+.scenario { border: 1px solid var(--line); background: #f6fafb; border-radius: 8px; padding: 10px; display: grid; gap: 6px; }
+.scenario strong { color: var(--green); font-size: clamp(1.1rem, 2.6vw, 2.45rem); font-variant-numeric: tabular-nums; }
+meter { width: 100%; height: 14px; accent-color: var(--green); }
+.occupancy { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.occupancy i { aspect-ratio: 1; background: white; border: 1px solid #8faea9; border-radius: 50%; }
+.occupancy i.filled { background: var(--green); border-color: var(--green); }
+.mobile-only { display: none; }
+@media (max-width: 780px), (max-height: 520px) and (orientation: landscape) {
+  .app { aspect-ratio: auto; width: 100vw; height: 100dvh; padding: 8px; gap: 6px; }
+  header { gap: 6px; flex-wrap: wrap; align-content: start; }
+  h1 { font-size: 1.25rem; }
+  .subtitle { font-size: .72rem; margin-top: 2px; }
+  .tabs button { padding: 4px 7px; font-size: .76rem; }
+  .dynamic { display: grid; grid-template: auto auto minmax(0,1fr) auto / minmax(0,1fr); gap: 5px; }
+  .controls { padding: 5px 7px; gap: 5px 8px; display: grid; grid-template-columns: minmax(130px,1fr) minmax(115px,1fr); align-items: start; }
+  .controls>h2, .controls .scale { display: none; }
+  .controls label, .eta-line output { font-size: .72rem; }
+  .controls select { margin-top: 2px; padding: 3px 2px; font-size: .72rem; }
+  .options { grid-column: 1/-1; display: flex; gap: 4px; flex-wrap: wrap; }
+  .options button, .switcher button { font-size: .74rem; padding: 3px 6px; }
+  .current-values { grid-column: 1/-1; gap: 2px; }
+  .current-values h3 { display:none; }
+  .readouts { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 3px; }
+  .readouts div { display:block; padding: 2px 3px; }
+  .readouts dt { display:block; font-size:.65rem; white-space:normal; }
+  .readouts dd { display:block; font-size:.69rem; }
+  .readouts dt .quiet { font-size:inherit; }
+  .mobile-only { display: flex; }
+  .panels { grid-template: minmax(0,1fr) / minmax(0,1fr); gap: 4px; }
+  .panels .scene-pair { grid-template: repeat(2,minmax(0,1fr)) / minmax(0,1fr); gap: 4px; }
+  .panels .chart-pair { display: contents; }
+  .panels .pane { padding: 4px 6px; }
+  .panels[data-view=scene] [data-chart] { display: none; }
+  .panels:not([data-view=scene]) .scene-pair { display:none; }
+  .panels:not([data-view=coverage]) [data-chart=coverage],
+  .panels:not([data-view=rates]) [data-chart=rates],
+  .panels:not([data-view=current]) [data-chart=current] { display:none; }
+  .panels[data-view=current] { grid-template-rows: minmax(0,1fr) auto; }
+  .ref { padding: 5px 7px; gap: 3px; }
+  .ref dl { grid-template-columns: 1fr; gap: 2px; }
+  .ref dl div { grid-template-columns: 1fr auto; align-items: baseline; padding: 2px 4px; }
+  .ref dd { font-size: .76rem; }
+  .transport { padding: 4px 5px; gap: 4px; }
+  .transport .actions { gap:3px; }
+  .transport button, .clock { font-size: .74rem; }
+  .phase { font-size: .64rem; }
+  .equilibrium { grid-template: auto minmax(0,1fr) / minmax(0,1fr); gap: 5px; }
+  .equilibrium .controls { align-items: center; }
+  .eq-main { padding: 7px; gap: 5px; }
+  .eq-main p, .scenario .quiet { font-size: .69rem; }
+  .comparison { grid-template-columns: 1fr; gap: 4px; }
+  .scenario { grid-template-columns: minmax(0,1fr) auto; align-items:center; padding: 4px 6px; gap: 3px 7px; }
+  .scenario strong { font-size: 1rem; }
+  .occupancy { display: none; }
+  .scenario meter { height: 10px; }
+}
+@media (max-height: 460px) and (orientation: landscape) {
+  .panels .scene-pair { grid-template: minmax(0,1fr) / repeat(2,minmax(0,1fr)); }
+  .comparison { grid-template-columns: repeat(3,minmax(0,1fr)); }
+}
+.tabs { flex-wrap: wrap; }
+.metals { display:grid; grid-template-columns: minmax(180px, 27%) minmax(0,1fr); gap: 9px; min-height: 0; }
+.metal-controls { padding: clamp(8px, 1.4vw, 18px); display:grid; align-content:start; gap: 10px; }
+.metal-buttons { display:flex; gap: 5px; }
+.metal-buttons button { flex:1; }
+.metal-buttons button[aria-pressed=true] { background:var(--blue); border-color:var(--blue); color:white; }
+.metal-results { color:var(--muted); font-size:.85rem; line-height:1.4; font-variant-numeric:tabular-nums; }
+.metal-results output { color:var(--ink); font-weight:700; }
+.metal-plot { display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:8px; padding:clamp(8px,1.4vw,18px); }
+.metal-plot svg { width:100%; height:100%; min-height:0; display:block; }
+.metal-plot p { font-size:.84rem; color:var(--muted); }
+@media (max-width:780px) {
+  .metals { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); gap:5px; }
+  .metal-controls, .metal-plot { gap:4px; }
+  .metal-plot p, .metal-results { font-size:.73rem; }
+}
+.sabatier { display: grid; grid-template-columns: minmax(215px, 28%) minmax(0,1fr); grid-template-rows: minmax(0,1fr); gap: 9px; min-height: 0; overflow: auto; }
+.sabatier-controls { padding: 12px; display: grid; align-content: start; gap: 12px; }
+.sabatier-controls .eta-line { flex-wrap: wrap; }
+.sabatier-presets { display: flex; flex-wrap: wrap; gap: 4px; }
+.sabatier-presets button { font-size: .8rem; }
+.sabatier-presets button[aria-pressed=true] { background: var(--blue); color: white; border-color: var(--blue); }
+.sabatier-display { display: grid; grid-template-rows: minmax(105px,.65fr) minmax(250px,1fr) auto; gap: 8px; min-height: 0; }
+.sabatier-scenes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; min-height: 0; }
+.sabatier-display .quiet { padding: 0 6px; }
+.sabatier-results { display: grid; gap: 3px; }
+.sabatier-results output { color: var(--ink); font-weight: 750; }
+@media (max-width: 780px) {
+  .sabatier { grid-template-columns: minmax(0,1fr); grid-template-rows: auto auto; align-content: start; }
+  .sabatier-display { grid-template-rows: auto minmax(235px,auto) auto; }
+  #sab-activity { min-height: 235px; }
+  .sabatier-scenes { grid-template-columns: minmax(0,1fr); grid-auto-rows: 132px; }
+}
+.route-comparison { padding: 10px 12px; display: grid; align-content: start; gap: 8px; overflow: auto; }
+#sab-pathways { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.pathway-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.pathway-grid p { padding: 5px 7px; border-radius: 5px; background: var(--soft); font-size: .8rem; }
+.pathway-grid output { font-weight: 720; }
+.pathway-plot { display: grid; grid-template-rows: auto 150px; }
+@media (max-width: 500px) { .pathway-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div><h1>Desprendimento de hidrogênio</h1><p class="subtitle">Eletrocatálise · recobrimento, taxas e corrente</p></div>
+    <div class="tabs" role="tablist" aria-label="Módulos">
+      <button id="tab-sabatier" role="tab" aria-controls="sabatier" aria-selected="true">Sabatier</button>
+      <button id="tab-dynamic" role="tab" aria-controls="dynamic" aria-selected="false" tabindex="-1">HER dinâmica (Módulo I)</button>
+      <button id="tab-equilibrium" role="tab" aria-controls="equilibrium" aria-selected="false" tabindex="-1">Pré-equilíbrio (Módulo II)</button>
+      <button id="tab-pathways" role="tab" aria-controls="pathways" aria-selected="false" tabindex="-1">Vias simultâneas</button>
+      <button id="tab-metals" role="tab" aria-controls="metals" aria-selected="false" tabindex="-1">Comparação final</button>
+    </div>
+  </header>
+  <section id="sabatier" class="sabatier" role="tabpanel" aria-labelledby="tab-sabatier">
+    <aside class="card sabatier-controls">
+      <div class="pane-header"><h2>Energia de adsorção e corrente</h2><span class="help" id="sab-conditions" data-tip="Cenários didáticos a 298,15 K. Atividade de H₃O⁺ e pressão relativa de H₂ unitárias. Fator de simetria de Volmer e coeficiente de transferência de Butler–Volmer iguais a 0,5. Escala de referência j₀(0) = 1000 µA cm⁻²."></span></div>
+      <div>
+        <div class="eta-line"><label for="sab-energy">ΔG° de adsorção de H</label><output id="sab-energy-value" for="sab-energy"></output></div>
+        <input id="sab-energy" type="range" min="-50" max="50" step="0.5" value="14.5">
+        <div class="scale"><span>−50 kJ/mol · forte</span><span>+50 kJ/mol · fraca</span></div>
+      </div>
+      <div class="sabatier-presets" role="group" aria-label="Energias predefinidas">
+        <button type="button" data-energy="14.5">Fraca</button>
+        <button type="button" data-energy="0">Intermediária</button>
+        <button type="button" data-energy="-14.5">Forte</button>
+      </div>
+      <div>
+        <div class="eta-line"><label for="sab-eta">Sobrepotencial</label><output id="sab-eta-value" for="sab-eta"></output></div>
+        <input id="sab-eta" type="range" min="-150" max="0" step="5" value="-100">
+        <div class="scale"><span>−150 mV</span><span>0 mV</span></div>
+      </div>
+      <div id="sab-global-values" class="metal-results sabatier-results">
+        <p>Troca, j₀ <output id="sab-j0"></output> µA cm⁻²</p>
+        <p>Regime estacionário, j<sub>ss</sub> <output id="sab-jss"></output> µA cm⁻²</p>
+      </div>
+      <div class="actions">
+        <button id="sab-play" class="primary" type="button">Iniciar</button>
+        <button id="sab-reset" type="button">Reiniciar</button>
+      </div>
+    </aside>
+    <div class="sabatier-display">
+      <div class="sabatier-scenes">
+        <article class="card pane">
+          <div class="pane-header"><h3>H* na superfície</h3><span id="sab-binding" class="quiet"></span></div>
+          <canvas id="sab-micro" class="scene" role="img" aria-label="Superfície contínua com sítios livres e ocupados. Volmer, Heyrovský e Tafel podem ocorrer simultaneamente em locais diferentes."></canvas>
+        </article>
+        <article class="card pane">
+          <div class="pane-header"><h3>Bolhas de H₂ no cátodo</h3><span class="quiet">Ritmo qualitativo</span></div>
+          <canvas id="sab-macro" class="scene" role="img" aria-label="Eletrodo metálico sob polarização catódica com bolhas ilustrativas que acompanham a produção de hidrogênio."></canvas>
+        </article>
+      </div>
+      <article id="sab-activity" class="card pane">
+        <h3>Curva de atividade · modelo de Bard, Faulkner e White</h3>
+        <canvas id="sab-volcano" role="img" aria-label="Curva em vulcão da corrente de troca normalizada em função da energia de adsorção, com máximo em zero."></canvas>
+      </article>
+      <article id="sab-pathways" class="card route-comparison" hidden>
+          <h3>Vias simultâneas · cenário didático</h3>
+          <p class="quiet">Varie a energia de adsorção e o sobrepotencial para comparar as vias na mesma superfície.</p>
+          <div class="pathway-grid">
+            <p>Recobrimento θ<sub>ss</sub> <output id="path-theta"></output></p>
+            <p>j<sub>ss</sub> <output id="path-current"></output> µA cm⁻²</p>
+            <p>H₂ total <output id="path-hydrogen"></output> nmol cm⁻² s⁻¹</p>
+            <p>Volmer <output id="path-volmer"></output></p>
+            <p>Heyrovský <output id="path-heyrovsky"></output></p>
+            <p>Tafel <output id="path-tafel"></output></p>
+          </div>
+          <p class="quiet">Taxas elementares líquidas em nmol cm⁻² s⁻¹.</p>
+          <div class="pathway-plot">
+            <h3>Fração da produção líquida de H₂ por Tafel</h3>
+            <canvas id="path-chart" role="img" aria-label="Fração de Tafel em função da energia de adsorção no sobrepotencial selecionado. A linha tracejada marca 50 por cento."></canvas>
+          </div>
+          <p class="quiet" id="path-fractions"></p>
+          <details>
+            <summary>Hipóteses e parâmetros do modelo</summary>
+            <p class="quiet">Sítios equivalentes, mistura aleatória, atividade de H₃O⁺ e pressão relativa de H₂ unitárias, a 298,15 K. As energias de reação por mol de eventos são g + Fη para Volmer, −g + Fη para Heyrovský e −2g para Tafel. A energia de adsorção g é dada em kJ/mol de H adsorvido. O trabalho molar Fη usa η em volts e é convertido de J/mol para kJ/mol. As barreiras direta e inversa variam simetricamente com metade da energia da etapa. Os coeficientes de referência são 1,0, 0,20 e 5,0 nmol cm⁻² s⁻¹, respectivamente. São valores didáticos que permitem comparar as vias.</p>
+          </details>
+      </article>
+      <p class="quiet" id="sab-scene-note">A superfície ilustra as vias simultâneas. As bolhas acompanham a corrente estacionária do modelo de Sabatier.</p>
+    </div>
+  </section>
+  <section class="sabatier" id="pathways" role="tabpanel" aria-labelledby="tab-pathways" hidden></section>
+  <section class="dynamic" id="dynamic" role="tabpanel" aria-labelledby="tab-dynamic" hidden>
+    <aside class="controls card" aria-label="Controles da HER dinâmica">
+      <h2>HER ácida</h2>
+      <p class="quiet">Modelo de etapas · superfície de referência</p>
+      <div><label for="route">Mecanismo</label>
+        <select id="route">
+          <option value="parallel">Rotas paralelas</option>
+          <option value="vh" selected>Volmer–Heyrovský</option>
+          <option value="vt">Volmer–Tafel</option>
+        </select>
+      </div>
+      <div>
+        <div class="eta-line"><label for="eta">Sobrepotencial</label><output id="eta-value" for="eta"></output></div>
+        <input id="eta" type="range" min="-200" max="-75" value="-100" step="5">
+        <div class="scale"><span>−200 mV</span><span>−75 mV</span></div>
+      </div>
+      <div class="options">
+        <button id="open-advanced">Controles avançados</button><button data-open-dialog="notes">Escopo e hipóteses</button>
+      </div>
+      <div class="current-values">
+        <h3>Etapas · instante atual</h3>
+        <dl class="readouts">
+          <div><dt>Recobrimento</dt><dd id="theta-now"></dd></div>
+          <div><dt>j (µA cm⁻²)</dt><dd id="current-now"></dd></div>
+          <div><dt>H₂ acum. <span class="quiet">(nmol cm⁻²)</span></dt><dd id="hydrogen-now"></dd></div>
+        </dl>
+      </div>
+    </aside>
+    <div class="switcher mobile-only" role="tablist" aria-label="Painel da HER dinâmica">
+      <button id="view-scene" role="tab" aria-controls="scene" data-view="scene" aria-selected="true">Cena</button>
+      <button id="view-coverage" role="tab" aria-controls="coverage-panel" data-view="coverage" aria-selected="false" tabindex="-1">Recobrimento</button>
+      <button id="view-rates" role="tab" aria-controls="rates-panel" data-view="rates" aria-selected="false" tabindex="-1">Taxas</button>
+      <button id="view-current" role="tab" aria-controls="current-panel stationary" data-view="current" aria-selected="false" tabindex="-1">Corrente</button>
+    </div>
+    <div class="panels" data-view="scene">
+      <div class="pair scene-pair" id="scene">
+        <section class="pane card">
+          <div class="pane-header"><h3>Sítios superficiais</h3><span class="quiet">Esquema</span><span class="help" data-tip="Sítios preenchidos indicam H*. A chegada do íon hidrônio (H₃O⁺), a ocupação e os eventos de formação de H₂ são representações esquemáticas."></span></div>
+          <canvas id="micro" role="img" aria-label="Esquema da ocupação por H adsorvido e dos eventos da HER"></canvas>
+        </section>
+        <section class="pane card">
+          <div class="pane-header"><h3>Eletrodo e bolhas de H₂</h3><span class="quiet">Qualitativo</span><span class="help" data-tip="O ritmo visual acompanha a produção de H₂. A contagem de bolhas é ilustrativa."></span></div>
+          <canvas id="macro" role="img" aria-label="Placa metálica submersa no eletrólito com bolhas de hidrogênio"></canvas>
+        </section>
+      </div>
+      <div class="pair chart-pair">
+        <section class="pane card" id="coverage-panel" data-chart="coverage">
+          <div class="pane-header"><h3>Recobrimento de H*</h3><span class="quiet">θ<sub>H</sub></span></div>
+          <canvas id="coverage" role="img" aria-label="Recobrimento de H adsorvido em função do tempo, em segundos"></canvas>
+        </section>
+        <section class="pane card" id="rates-panel" data-chart="rates">
+          <div class="pane-header"><h3>Taxas elementares</h3><span class="key rate-key"><b class="key-v">vV</b><b class="key-h">vH</b><b class="key-t">vT</b></span><span class="help" data-tip="O gráfico mostra taxas de eventos. Cada evento de Tafel consome dois H*, portanto o balanço de recobrimento usa 2vT."></span></div>
+          <canvas id="rates" role="img" aria-label="Taxas de eventos de Volmer, Heyrovský e Tafel, em nanomoles por centímetro quadrado por segundo"></canvas>
+        </section>
+      </div>
+      <div class="pair chart-pair">
+        <section class="pane card" id="current-panel" data-chart="current">
+          <div class="pane-header" id="kinetic-current-heading"><h3>Corrente faradaica</h3><span class="quiet">j</span><span class="help" data-tip="Volmer e Heyrovský transferem um elétron por evento. No estado estacionário, j = −2F r(H₂)."></span></div>
+          <canvas id="current" role="img" aria-label="Densidade de corrente faradaica em microampères por centímetro quadrado em função do tempo"></canvas>
+        </section>
+        <section class="ref card" id="stationary" data-chart="current">
+          <div class="pane-header"><h3 id="ss-heading">Referência estacionária analítica</h3><span id="ss-kinetic-help" class="help" data-tip="Valores calculados para os parâmetros atuais. τlin descreve a relaxação de pequenas perturbações perto do estado estacionário."></span></div>
+          <dl>
+            <div><dt>Recobrimento θ<sub>ss</sub></dt><dd id="theta-ss"></dd></div>
+            <div><dt>j<sub>ss</sub> (µA cm⁻²)</dt><dd id="current-ss" aria-live="polite"></dd></div>
+            <div><dt>Escala τ<sub>lin</sub> (s)</dt><dd id="tau"></dd></div>
+          </dl>
+        </section>
+      </div>
+    </div>
+    <footer class="transport card">
+      <div class="actions"><button class="primary" id="play">Iniciar</button><button id="reset">Reiniciar</button></div>
+      <output id="clock" class="clock">0,0 / 5 s</output>
+      <p id="phase" class="phase" role="status"></p>
+    </footer>
+  </section>
+  <section class="equilibrium" id="equilibrium" role="tabpanel" aria-labelledby="tab-equilibrium" hidden>
+    <aside class="controls card">
+      <h2>Pré-equilíbrio</h2>
+      <div><div class="eta-line"><label for="eq-eta">Sobrepotencial</label><output id="eq-eta-value" for="eq-eta"></output></div>
+        <input id="eq-eta" type="range" min="-200" max="0" value="-100" step="5">
+        <div class="scale"><span>−200 mV</span><span>0 mV</span></div></div>
+      <div><div class="eta-line"><label for="eq-temp">Temperatura</label><output id="eq-temp-value" for="eq-temp"></output></div>
+        <input id="eq-temp" type="range" min="273.15" max="333.15" step="1" value="298.15">
+        <div class="scale"><span>273,15 K</span><span>333,15 K</span></div></div>
+      <div class="options"><button data-open-dialog="notes">Escopo e hipóteses</button></div>
+    </aside>
+    <article class="card eq-main">
+      <div class="pane-header"><h2>Recobrimento previsto pelo pré-equilíbrio de Volmer</h2><span class="help" data-tip="ΛV = KV a(H₃O⁺) combina a constante de referência e a atividade. Os valores são didáticos."></span></div>
+      <div class="comparison" id="comparison"></div>
+      <p>θ<sub>eq</sub> = Q/(1 + Q), com Q = Λ<sub>V</sub> exp(−Fη/RT). Modelo de equilíbrio de uma etapa, independente da HER dinâmica.</p>
+    </article>
+  </section>
+  <section class="metals" id="metals" role="tabpanel" aria-labelledby="tab-metals" hidden>
+    <aside class="metal-controls card">
+      <h2>Metal do eletrodo</h2>
+      <div class="metal-buttons" role="group" aria-label="Metal do eletrodo">
+        <button type="button" data-metal="Au" aria-pressed="true">Au</button>
+        <button type="button" data-metal="Pt" aria-pressed="false">Pt</button>
+        <button type="button" data-metal="Ni" aria-pressed="false">Ni</button>
+      </div>
+      <div>
+        <div class="eta-line"><label for="metal-eta">Sobrepotencial</label><output id="metal-eta-value" for="metal-eta"></output></div>
+        <input id="metal-eta" type="range" min="-150" max="0" step="5" value="-100">
+        <div class="scale"><span>−150 mV</span><span>0 mV</span></div>
+      </div>
+      <div class="metal-results">
+        <p>j<sub>0</sub> de <span id="metal-name"></span> a 298,15 K <output id="metal-j0"></output> µA cm⁻²</p>
+        <p>j estimado <output id="metal-current"></output> µA cm⁻²</p>
+      </div>
+    </aside>
+    <article class="metal-plot card">
+      <h2>Polarização catódica por Butler–Volmer</h2>
+      <svg viewBox="0 0 420 220" role="img" aria-labelledby="metal-graph-title">
+        <title id="metal-graph-title"></title>
+        <g fill="none" stroke="#8da4b8">
+          <path d="M100 28V170H400 M100 28H400 M100 99H400 M200 28V170 M300 28V170" />
+        </g>
+        <path id="metal-curve" fill="none" stroke="#0c5073" stroke-width="2.5" />
+        <circle id="metal-marker" cx="100" cy="170" r="5" fill="#ad3e20" stroke="white" stroke-width="1.5" />
+        <g font-size="13" fill="#182940">
+          <text x="100" y="18">j (µA cm⁻²)</text>
+          <text text-anchor="end" id="metal-graph-top" x="94" y="32"></text>
+          <text text-anchor="end" id="metal-graph-mid" x="94" y="103"></text>
+          <text text-anchor="end" id="metal-graph-bottom" x="94" y="175"></text>
+          <text text-anchor="middle" x="100" y="191">−150</text>
+          <text text-anchor="middle" x="200" y="191">−100</text>
+          <text text-anchor="middle" x="300" y="191">−50</text>
+          <text text-anchor="middle" x="400" y="191">0</text>
+          <text text-anchor="middle" x="250" y="214">η (mV)</text>
+        </g>
+      </svg>
+      <p>Estimativa de Butler–Volmer para um elétron a 298,15 K, com α = 0,50 e atividades em solução fixas. A escala vertical muda com o metal. Os valores de j₀ são da Tabela I de Nørskov et al. (2005), dados da referência 9. O recobrimento é explorada nas outras abas, com parâmetros didáticos.</p>
+    </article>
+  </section>
+</main>
+<dialog id="advanced" aria-labelledby="advanced-title">
+  <form id="parameter-form">
+    <h2 id="advanced-title">Controles avançados</h2>
+    <div class="form-grid">
+      <label>c(H₃O⁺) (mol L⁻¹)<input name="concentration" type="number" min="0.1" max="2" step="0.1" required></label>
+      <label>Γs (10⁻⁹ mol cm⁻²)<input name="sites" type="number" min="0.5" max="5" step="0.1" required></label>
+      <label>kV,ref (×10⁻⁹)<input name="volmer" type="number" min="0.2" max="3" step="0.1" required></label>
+      <label>kH,ref (×10⁻¹⁰)<input name="heyrovsky" type="number" min="0.2" max="6" step="0.1" required></label>
+      <label>kT (×10⁻¹⁰)<input name="tafel" type="number" min="0.2" max="3" step="0.1" required></label>
+      <label>βV — fator de simetria de Volmer<input name="alphaV" type="number" min="0.2" max="0.8" step="0.05" required></label>
+      <label>βH — fator de simetria de Heyrovský<input name="alphaH" type="number" min="0.2" max="0.8" step="0.05" required></label>
+      <label>Passo máximo (s)<input name="maxStep" type="number" min="0.005" max="0.05" step="0.005" required></label>
+    </div>
+    <p>Constantes de Volmer e Heyrovský em mol cm⁻² s⁻¹ por (mol L⁻¹). kT em mol cm⁻² s⁻¹. βV e βH são fatores de simetria elementares, adimensionais e didáticos.</p>
+    <div class="actions"><button type="button" id="defaults">Valores de referência</button><button type="button" data-close="advanced">Cancelar</button><button class="primary" type="submit">Aplicar</button></div>
+  </form>
+</dialog>
+<dialog id="notes" aria-labelledby="notes-title">
+  <h2 id="notes-title">Escopo e hipóteses</h2>
+  <details><summary>HER ácida dinâmica</summary><p>A reação de desprendimento de hidrogênio (HER) é modelada por uma aproximação catódica irreversível a 298,15 K. Em meio ácido, H₃O⁺ representa o íon hidrônio em meio aquoso. A superfície começa com θ<sub>H</sub>(0) = 0. Concentração e sobrepotencial ficam fixos durante cada execução.</p></details>
+  <details><summary>Taxas, balanço e corrente</summary><p>vV = kV c(H₃O⁺)(1 − θ), vH = kH c(H₃O⁺)θ, vT = kT θ². O balanço é Γs dθ/dt = vV − vH − 2vT. A taxa de H₂ é vH + vT. A corrente j = −F(vV + vH) tende a −2F r(H₂) no estado estacionário.</p></details>
+  <details><summary>Parâmetros e limites</summary><p>kV e kH usam k(η) = kref exp[−αF(η − ηref)/(RT)] com ηref = −100 mV. kT é independente do potencial nesta parametrização. Os parâmetros descrevem cenários didáticos. O módulo dinâmico exclui a região próxima do equilíbrio, fluxos inversos, dupla camada e transporte de massa.</p></details>
+  <details><summary>Pré-equilíbrio e ocupação</summary><p>O Módulo II compara três valores de ΛV = KV a(H₃O⁺). O recobrimento previsto decorre do pré-equilíbrio de Volmer sob a hipótese de sítios equivalentes. As três ocupações não fornecem energias de adsorção ou uma curva quantitativa de atividade.</p></details>
+  <details><summary>Leitura dos gráficos e das cenas</summary><p>A execução termina aos 5 s e os três gráficos mostram o mesmo instante. A referência estacionária é calculada à parte e permanece disponível mesmo quando o transiente leva mais de 5 s. A escala τlin informa a relaxação de pequenas perturbações perto do estado estacionário. As cenas mostram esquematicamente ocupação e desprendimento de H₂.</p></details>
+  <div class="actions"><button data-close="notes">Fechar</button></div>
+</dialog>
+<script id="kinetics">
+"use strict";
+const F = 96485.33212;
+const R = 8.314462618;
+const TEMPERATURE = 298.15;
+const ETA_REFERENCE = -0.100;
+const DURATION = 30;
+const SAMPLE_STEP = 0.05;
+const INITIAL_THETA = 0;
+const DEFAULTS = Object.freeze({
+  concentration: 1, sites: 1, volmer: 1, heyrovsky: 2, tafel: 1,
+  alphaV: 0.5, alphaH: 0.5, maxStep: 0.025,
+});
+
+function coefficients(parameters, etaMillivolts, route) {
+  const potential = -F * (etaMillivolts / 1000 - ETA_REFERENCE) / (R * TEMPERATURE);
+  return {
+    a: parameters.volmer * 1e-9 * Math.exp(parameters.alphaV * potential) * parameters.concentration,
+    b: route === "vt" ? 0 : parameters.heyrovsky * 1e-10 * Math.exp(parameters.alphaH * potential) * parameters.concentration,
+    c: route === "vh" ? 0 : parameters.tafel * 1e-10,
+    sites: parameters.sites * 1e-9,
+  };
+}
+
+function observables(theta, {a, b, c}) {
+  const volmer = a * (1 - theta);
+  const heyrovsky = b * theta;
+  const tafel = c * theta * theta;
+  return {volmer, heyrovsky, tafel, hydrogen: heyrovsky + tafel, current: -1000 * F * (volmer + heyrovsky)};
+}
+
+function stationary(model) {
+  const {a, b, c, sites} = model;
+  const sum = a + b;
+  const theta = 2 * a / (sum + Math.sqrt(sum * sum + 8 * a * c));
+  return {theta, tau: sites / (sum + 4 * c * theta), ...observables(theta, model)};
+}
+
+function integrate(model, maxStep) {
+  const {a, b, c, sites} = model;
+  const derivative = theta => (a - (a + b) * theta - 2 * c * theta * theta) / sites;
+  const subdivisions = Math.ceil(SAMPLE_STEP / Math.min(maxStep, 0.45 * sites / (a + b + 4 * c)));
+  const dt = SAMPLE_STEP / subdivisions;
+  let theta = INITIAL_THETA;
+  let totalHydrogen = 0;
+  const samples = [{theta, totalHydrogen, ...observables(theta, model)}];
+  for (let sample = 1; sample <= Math.round(DURATION / SAMPLE_STEP); sample++) {
+    for (let step = 0; step < subdivisions; step++) {
+      const k1 = derivative(theta);
+      const theta2 = theta + dt * k1 / 2;
+      const k2 = derivative(theta2);
+      const theta3 = theta + dt * k2 / 2;
+      const k3 = derivative(theta3);
+      const theta4 = theta + dt * k3;
+      const k4 = derivative(theta4);
+      const h = value => (b + c * value) * value;
+      totalHydrogen += dt * (h(theta) + 2 * h(theta2) + 2 * h(theta3) + h(theta4)) / 6;
+      theta += dt * (k1 + 2 * k2 + 2 * k3 + k4) / 6;
+    }
+    samples.push({theta, totalHydrogen, ...observables(theta, model)});
+  }
+  return samples;
+}
+
+function atTime(samples, model, time) {
+  const index = Math.min(samples.length - 1, time / SAMPLE_STEP);
+  const left = Math.floor(index);
+  const from = samples[left];
+  const to = samples[Math.min(left + 1, samples.length - 1)];
+  const fraction = index - left;
+  const theta = from.theta + fraction * (to.theta - from.theta);
+  const totalHydrogen = from.totalHydrogen + fraction * (to.totalHydrogen - from.totalHydrogen);
+  return {theta, totalHydrogen, ...observables(theta, model)};
+}
+
+function equilibrium(lambda, etaMillivolts, temperature) {
+  const q = lambda * Math.exp(-F * etaMillivolts / 1000 / (R * temperature));
+  return q / (1 + q);
+}
+const SABATIER_REFERENCE_J0 = 1000; // µA cm⁻²
+const SABATIER_THERMAL_VOLTAGE = R * TEMPERATURE / F;
+const THERMAL_ENERGY_KJ = R * TEMPERATURE / 1000;
+
+function sabatierExchange(energyKjPerMolH) {
+  return SABATIER_REFERENCE_J0 / Math.cosh(energyKjPerMolH / (2 * THERMAL_ENERGY_KJ));
+}
+
+function sabatierStationary(energyKjPerMolH, etaMillivolts) {
+  return 2 * sabatierExchange(energyKjPerMolH) * Math.sinh(etaMillivolts / (2000 * SABATIER_THERMAL_VOLTAGE));
+}
+
+
+function sabatierBubbleIntensity(current) {
+  // Compress the display scale so relatively small currents are still visible.
+  const reference = Math.abs(sabatierStationary(0, -150));
+  const relative = Math.abs(current) / reference;
+  return Math.log1p(6 * relative) / (Math.log(7) + Math.log1p(relative));
+}
+
+
+const PATHWAY_REFERENCE = Object.freeze({volmer: 1, heyrovsky: .2, tafel: 5}); // nmol cm⁻² s⁻¹
+
+function parallelPathways(energyKjPerMolH, etaMillivolts) {
+  const workKjPerMol = F * etaMillivolts / 1e6;
+  if (etaMillivolts === 0) {
+    return {
+      theta: 1 / (1 + Math.exp(energyKjPerMolH / THERMAL_ENERGY_KJ)),
+      volmer: 0, heyrovsky: 0, tafel: 0, hydrogen: 0, current: 0,
+    };
+  }
+  // Symmetric shifts give k+ / k− = exp(−ΔG / RT) under standard activities.
+  const rateFactors = delta => {
+    const factor = Math.exp(delta / (2 * THERMAL_ENERGY_KJ));
+    return [1 / factor, factor];
+  };
+  const [vForward, vReverse] = rateFactors(energyKjPerMolH + workKjPerMol);
+  const [hForward, hReverse] = rateFactors(-energyKjPerMolH + workKjPerMol);
+  const [tForward, tReverse] = rateFactors(-2 * energyKjPerMolH);
+  const rates = theta => {
+    const free = 1 - theta;
+    return {
+      volmer: PATHWAY_REFERENCE.volmer * (vForward * free - vReverse * theta),
+      heyrovsky: PATHWAY_REFERENCE.heyrovsky * (hForward * theta - hReverse * free),
+      tafel: PATHWAY_REFERENCE.tafel * (tForward * theta * theta - tReverse * free * free),
+    };
+  };
+  // Net formation decreases monotonically from θ=0 to θ=1.
+  let low = 0;
+  let high = 1;
+  for (let step = 0; step < 54; step++) {
+    const middle = (low + high) / 2;
+    const {volmer, heyrovsky, tafel} = rates(middle);
+    if (volmer - heyrovsky - 2 * tafel > 0) low = middle;
+    else high = middle;
+  }
+  const theta = (low + high) / 2;
+  const {volmer, heyrovsky, tafel} = rates(theta);
+  return {
+    theta, volmer, heyrovsky, tafel,
+    hydrogen: heyrovsky + tafel,
+    current: -F * 1e-3 * (volmer + heyrovsky),
+  };
+}
+
+const SABATIER_MICRO_SITES = 18;
+const SABATIER_MICRO_STAGES = ["tafel", "heyrovsky", "volmer"];
+
+function createMicroSurface(theta) {
+  const occupied = Math.round(theta * SABATIER_MICRO_SITES);
+  return {
+    sites: Array.from({length: SABATIER_MICRO_SITES}, (_, i) => (7 * i) % SABATIER_MICRO_SITES < occupied),
+    events: [],
+    credit: {volmer: 0, heyrovsky: 0, tafel: 0},
+    time: 0,
+    adjustment: 0,
+    seed: 21891,
+  };
+}
+
+function chooseMicroSite(scene, candidates) {
+  scene.seed = (Math.imul(1664525, scene.seed) + 1013904223) >>> 0;
+  return candidates[Math.floor(scene.seed / 4294967296 * candidates.length)];
+}
+
+function advanceMicroSurface(scene, delta, model, intensity) {
+  if (delta <= 0) return;
+  const {sites, events, credit} = scene;
+  scene.time += delta;
+  for (const event of events) {
+    if (!event.reacted && scene.time >= event.reactAt) {
+      for (const site of event.sites) sites[site] = event.stage === "volmer";
+      event.reacted = true;
+    }
+  }
+  scene.events = events.filter(event => scene.time < event.endAt);
+  const reserved = new Set(scene.events.flatMap(event => event.reacted ? [] : event.sites));
+
+  // Keep the finite drawing close to the calculated coverage, changing one
+  // unreserved site at a time so a change of controls never resets the scene.
+  const target = Math.round(model.theta * sites.length);
+  const occupied = sites.filter(Boolean).length;
+  scene.adjustment = Math.min(.10, scene.adjustment + delta);
+  if (Math.abs(target - occupied) > 1 && scene.adjustment >= .045) {
+    const fill = target > occupied;
+    const candidates = [];
+    sites.forEach((filled, site) => {
+      if (filled !== fill && !reserved.has(site)) candidates.push(site);
+    });
+    if (candidates.length) {
+      sites[chooseMicroSite(scene, candidates)] = fill;
+      scene.adjustment -= .045;
+    }
+  }
+
+  const total = model.volmer + model.heyrovsky + model.tafel;
+  if (total <= 0) {
+    for (const stage of SABATIER_MICRO_STAGES) credit[stage] = 0;
+    return;
+  }
+
+  // Use one display speed for all steps to preserve their rate proportions.
+  const frequency = 8 * intensity ** .45;
+  for (const stage of SABATIER_MICRO_STAGES) {
+    credit[stage] = Math.min(1, credit[stage] + delta * frequency * model[stage] / total);
+    if (credit[stage] < 1 || scene.events.length >= 7) continue;
+
+    const candidates = [];
+    sites.forEach((filled, site) => {
+      if (reserved.has(site)) return;
+      if (stage === "volmer" && !filled) candidates.push(site);
+      if (stage === "heyrovsky" && filled) candidates.push(site);
+      if (stage === "tafel" && filled && sites[site + 1] && !reserved.has(site + 1)) candidates.push(site);
+    });
+    if (!candidates.length) continue;
+
+    // Keep occupied pairs available when a Tafel event is approaching.
+    const hasOccupiedNeighbor = site =>
+      (sites[site - 1] && !reserved.has(site - 1)) || (sites[site + 1] && !reserved.has(site + 1));
+    let preferred = [];
+    if (credit.tafel > .30) {
+      if (stage === "volmer") preferred = candidates.filter(hasOccupiedNeighbor);
+      if (stage === "heyrovsky") preferred = candidates.filter(site => !hasOccupiedNeighbor(site));
+    }
+    const site = chooseMicroSite(scene, preferred.length ? preferred : candidates);
+    const participants = stage === "tafel" ? [site, site + 1] : [site];
+    const delay = stage === "tafel" ? .22 : .58;
+    const reactAt = scene.time + delay;
+    scene.events.push({
+      stage, sites: participants, startAt: scene.time, reactAt,
+      endAt: reactAt + (stage === "volmer" ? .18 : .70),
+      reacted: false,
+    });
+    for (const participant of participants) reserved.add(participant);
+    credit[stage] = 0;
+  }
+}
+
+</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+const write = (id, value) => {
+  const element = get(id);
+  if (element.textContent !== value) element.textContent = value;
+};
+const colors = {volmer:"#0c5073", heyrovsky:"#067567", tafel:"#ad3e20", theta:"#0c5073", current:"#654593"};
+const formatters = [0,1,2,3,4].map(digits => new Intl.NumberFormat("pt-BR", {
+  maximumFractionDigits: digits, minimumFractionDigits: digits, useGrouping: false,
+}));
+const number = (value, digits = 0) => formatters[digits].format(value === 0 ? 0 : value).replace("-", "−");
+const MICROAMPS_PER_MILLIAMP = 1000;
+function currentLabel(milliamps) {
+  const value = milliamps * MICROAMPS_PER_MILLIAMP;
+  const magnitude = Math.abs(value);
+  const digits = magnitude > 0 && magnitude < 1
+    ? Math.min(4, 1 - Math.floor(Math.log10(magnitude))) : 1;
+  return number(value, digits);
+}
+const percent = value => number(value * 100, 1) + "%";
+const panels = document.querySelector(".panels");
+const parameterForm = get("parameter-form");
+let parameters = {...DEFAULTS};
+let model;
+let samples;
+let reference;
+let graphLimits;
+let elapsed = 0;
+let started = null;
+let animation = 0;
+
+function surface(canvas) {
+  const {width, height} = canvas.getBoundingClientRect();
+  if (width < 2 || height < 2) return null;
+  const ratio = Math.min(devicePixelRatio || 1, 2);
+  const pixelWidth = Math.round(width * ratio);
+  const pixelHeight = Math.round(height * ratio);
+  if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+    canvas.width = pixelWidth;
+    canvas.height = pixelHeight;
+  }
+  const context = canvas.getContext("2d");
+  context.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
+  context.clearRect(0, 0, width, height);
+  return {context, width, height};
+}
+
+function line(context, x1, y1, x2, y2) {
+  context.beginPath();
+  context.moveTo(x1, y1);
+  context.lineTo(x2, y2);
+  context.stroke();
+}
+
+function circle(context, x, y, radius, fill, stroke) {
+  context.beginPath();
+  context.arc(x, y, radius, 0, 2 * Math.PI);
+  if (fill) { context.fillStyle = fill; context.fill(); }
+  if (stroke) { context.strokeStyle = stroke; context.stroke(); }
+}
+
+function plotRange(value) {
+  const magnitude = 10 ** Math.floor(Math.log10(value || 1));
+  return (value > 5 * magnitude ? 10 : value > 2 * magnitude ? 5 : value > magnitude ? 2 : 1) * magnitude;
+}
+
+function plot(id, properties, low, high, unit, point, time, scale = 1) {
+  const canvas = get(id);
+  const dimensions = surface(canvas);
+  if (!dimensions) return;
+  const {context: ctx, width, height} = dimensions;
+  const left = 48;
+  const right = width - 12;
+  const top = 15;
+  const bottom = height - 26;
+  if (right <= left || bottom <= top) return;
+  const x = t => left + (right - left) * t / DISPLAY_DURATION;
+  const y = value => bottom - (bottom - top) * (value - low) / (high - low);
+  const scaled = (data, property) => data[property] * scale;
+  ctx.font = "10px system-ui";
+  ctx.fillStyle = "#486078";
+  ctx.textAlign = "left";
+  ctx.fillText(unit, left, 10);
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (let i = 0; i <= 3; i++) {
+    const value = low + (high - low) * i / 3;
+    const digits = id === "current"
+      ? Math.min(3, Math.max(0, Math.ceil(-Math.log10((high - low) / 3))))
+      : id === "coverage" ? 2 : high >= 10 ? 1 : 3;
+    ctx.strokeStyle = "#dce5ed";
+    line(ctx, left, y(value), right, y(value));
+    const label = number(value, digits);
+    ctx.fillText(label, left - 5, y(value));
+  }
+  ctx.strokeStyle = "#97adc1";
+  line(ctx, left, top, left, bottom);
+  line(ctx, left, bottom, right, bottom);
+  ctx.textAlign = "center";
+  for (let tick = 0; tick <= DISPLAY_DURATION; tick++) {
+    line(ctx, x(tick), bottom, x(tick), bottom + 3);
+    ctx.fillText(String(tick), x(tick), bottom + 11);
+  }
+  ctx.textAlign = "right";
+  ctx.fillText("t (s)", right, height - 5);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(left - 1, top - 1, right - left + 2, bottom - top + 2);
+  ctx.clip();
+  for (const property of properties) {
+    const endIndex = Math.floor(time / SAMPLE_STEP);
+    ctx.strokeStyle = colors[property];
+    ctx.lineWidth = 2;
+    ctx.setLineDash(property === "tafel" ? [5, 3] : property === "heyrovsky" ? [2, 2] : []);
+    ctx.beginPath();
+    ctx.moveTo(x(0), y(scaled(samples[0], property)));
+    for (let i = 1; i <= endIndex; i++) {
+      ctx.lineTo(x(i * SAMPLE_STEP), y(scaled(samples[i], property)));
+    }
+    ctx.lineTo(x(time), y(scaled(point, property)));
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "#74889c";
+  line(ctx, x(time), top, x(time), bottom);
+  ctx.restore();
+  for (const property of properties) {
+    circle(ctx, x(time), y(scaled(point, property)), 4, colors[property], "white");
+  }
+  canvas.dataset.time = time.toFixed(4);
+}
+
+function molecule(ctx, x, y, radius) {
+  circle(ctx, x - radius * .58, y, radius, "#bfe5f6", "#176b94");
+  circle(ctx, x + radius * .58, y, radius, "#bfe5f6", "#176b94");
+}
+
+function drawMicro(point, time) {
+  const dimensions = surface(get("micro"));
+  if (!dimensions) return;
+  const {context: ctx, width, height} = dimensions;
+  const base = height * .72;
+  const count = 18;
+  const radius = Math.min(6.5, width / 52, height / 13);
+  const spacing = (width - 26) / (count - 1);
+  ctx.fillStyle = "#eaf6f8";
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = "#8ba7bc";
+  ctx.fillRect(0, base + radius * .7, width, height - base);
+  ctx.font = "10px system-ui";
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#183b52";
+  ctx.fillText("H₃O⁺(aq)", 8, 13);
+  ctx.fillText("○ sítio livre    ● H* adsorvido", 8, height - 6);
+  const occupied = Math.round(point.theta * count);
+  const order = Array.from({length: count}, (_, i) => (i * 7) % count);
+  const occupiedSites = order.slice(0, occupied).sort((a,b) => a-b);
+  const freeSites = order.slice(occupied);
+  const position = index => 13 + index * spacing;
+  for (let i = 0; i < count; i++) {
+    circle(ctx, position(i), base, radius, occupiedSites.includes(i) ? "#176b94" : "#ffffff", "#23526f");
+  }
+  if (time <= 0) return;
+  const available = name => point[name] > 1e-13;
+  if (freeSites.length > 0 && available("volmer")) {
+    const progress = (time * 1.5) % 1;
+    const index = freeSites[Math.floor(time * 1.5) % freeSites.length];
+    circle(ctx, position(index), 20 + (base - 22) * progress, radius * .76, "#e6a16d", "#9e4422");
+  }
+  if (occupiedSites.length > 0 && available("heyrovsky")) {
+    const progress = (time * 1.2 + .35) % 1;
+    const index = occupiedSites[Math.floor(time * 1.2 + .35) % occupiedSites.length];
+    const x = position(index);
+    if (progress < .42) {
+      circle(ctx, x + radius * 1.8, 21 + (base - 24) * progress / .42, radius * .76, "#e6a16d", "#9e4422");
+    } else {
+      molecule(ctx, x, base - (base - 19) * (progress - .42) / .58, radius * .64);
+    }
+  }
+  if (available("tafel")) {
+    const pairs = occupiedSites.filter(index => occupiedSites.includes(index + 1));
+    if (pairs.length) {
+      const progress = (time * .95 + .1) % 1;
+      const index = pairs[Math.floor(time * .95 + .1) % pairs.length];
+      molecule(ctx, position(index) + spacing / 2, base - radius - (base - 22) * progress, radius * .64);
+    }
+  }
+}
+
+function drawMacro(point, time) {
+  const intensity = Math.min(1, Math.log1p(point.hydrogen * 1e10) / 3.75);
+  drawBubbleScene("macro", intensity, time);
+}
+
+function drawBubbleScene(id, intensity, time, cathodic = false) {
+  const dimensions = surface(get(id));
+  if (!dimensions) return;
+  const {context: ctx, width, height} = dimensions;
+  const liquid = height * .24;
+  const base = height * .79;
+  ctx.fillStyle = "#f0f8fb";
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = "#d2edf5";
+  ctx.fillRect(0, liquid, width, height - liquid);
+  ctx.strokeStyle = "#62a8bf";
+  line(ctx, 0, liquid, width, liquid);
+  const plate = ctx.createLinearGradient(0, base, 0, base + 11);
+  plate.addColorStop(0, "#6f879f");
+  plate.addColorStop(1, "#334b64");
+  ctx.fillStyle = plate;
+  ctx.fillRect(width * .17, base, width * .66, Math.min(11, height * .15));
+  ctx.strokeStyle = "#5d748e";
+  line(ctx, width * .5, base, width * .5, height);
+  const bubbleCount = Math.ceil(16 * intensity);
+  for (let i = 0; time > 0 && i < bubbleCount; i++) {
+    const phase = (time * (.42 + intensity * .64) + i * .163) % 1;
+    if (phase > Math.min(1, time * 1.35)) continue;
+    const x = width * (.21 + ((i * 13) % 23) / 39) + Math.sin(time + i) * 3;
+    const y = base - 3 - (base - liquid - 5) * phase;
+    circle(ctx, x, y, 2 + (i % 4) * .9, "#f4fdff", "#4687a7");
+  }
+  ctx.font = "10px system-ui";
+  ctx.fillStyle = "#183b52";
+  ctx.fillText("Eletrólito aquoso", 8, liquid + 13);
+  ctx.fillText(cathodic ? "Cátodo (−)" : "Placa metálica", 8, height - 5);
+}
+
+const DISPLAY_DURATION = 5;
+
+function render(time) {
+  if (!samples || get("dynamic").hidden) return;
+  const point = atTime(samples, model, time);
+  write("theta-now", number(point.theta, 3));
+  write("current-now", currentLabel(point.current));
+  write("hydrogen-now", number(point.totalHydrogen * 1e9, 3));
+  write("clock", number(time, 1) + " / 5 s");
+  const residual = Math.abs(point.volmer - point.heyrovsky - 2 * point.tafel) / model.a;
+  const phase = time === 0 ? "Condição inicial" :
+    residual > .01 ? "Transiente" : "Próximo do estado estacionário";
+  write("phase", phase);
+  plot("coverage", ["theta"], 0, 1, "θH", point, time);
+  plot("rates", ["volmer", "heyrovsky", "tafel"], 0, graphLimits.rates, "nmol cm⁻² s⁻¹", point, time, 1e9);
+  plot("current", ["current"], -graphLimits.current, 0, "µA cm⁻²", point, time, MICROAMPS_PER_MILLIAMP);
+  drawMicro(point, time);
+  drawMacro(point, time);
+}
+
+function pause() {
+  if (started === null) return;
+  elapsed = Math.min(DISPLAY_DURATION, (performance.now() - started) / 1000);
+  started = null;
+  cancelAnimationFrame(animation);
+  write("play", elapsed === DISPLAY_DURATION ? "Repetir" : "Retomar");
+  render(elapsed);
+}
+
+function reset() {
+  pause();
+  elapsed = 0;
+  write("play", "Iniciar");
+  render(elapsed);
+}
+
+function frame(timestamp) {
+  if (started === null) return;
+  elapsed = Math.min(DISPLAY_DURATION, Math.max(0, (timestamp - started) / 1000));
+  render(elapsed);
+  if (elapsed < DISPLAY_DURATION) {
+    animation = requestAnimationFrame(frame);
+  } else {
+    started = null;
+    write("play", "Repetir");
+  }
+}
+
+function recalculate() {
+  pause();
+  write("eta-value", number(Number(get("eta").value)) + " mV");
+  model = coefficients(parameters, Number(get("eta").value), get("route").value);
+  samples = integrate(model, parameters.maxStep);
+  reference = stationary(model);
+  const visibleSamples = samples.slice(0, 1 + Math.round(DISPLAY_DURATION / SAMPLE_STEP));
+  graphLimits = {
+    rates: plotRange(1e9 * Math.max(...visibleSamples.map(point => Math.max(point.volmer, point.heyrovsky, point.tafel)))),
+    current: plotRange(MICROAMPS_PER_MILLIAMP * Math.max(...visibleSamples.map(point => -point.current))),
+  };
+  write("theta-ss", number(reference.theta, 3));
+  write("current-ss", currentLabel(reference.current));
+  write("tau", number(reference.tau, 3));
+  reset();
+}
+
+function renderEquilibrium() {
+  const eta = Number(get("eq-eta").value);
+  const temperature = Number(get("eq-temp").value);
+  write("eq-eta-value", number(eta) + " mV");
+  write("eq-temp-value", number(temperature, 2) + " K");
+  const scenarios = [
+    ["Menor ocupação", .02],
+    ["Ocupação intermediária", .2],
+    ["Maior ocupação", 2],
+  ];
+  get("comparison").replaceChildren(...scenarios.map(([title, lambda]) => {
+    const value = equilibrium(lambda, eta, temperature);
+    const card = document.createElement("section");
+    card.className = "scenario";
+    const sites = Array.from({length: 30}, (_, i) =>
+      '<i' + (i < Math.round(value * 30) ? ' class="filled"' : '') + '></i>').join("");
+    card.innerHTML = '<h3>' + title + '</h3><strong>' + percent(value) +
+      '</strong><p class="quiet">ΛV = ' + number(lambda, 2) + '</p>' +
+      '<meter min="0" max="1" value="' + value + '" aria-label="' + title +
+      '"></meter><div class="occupancy" aria-hidden="true">' + sites + '</div>';
+    return card;
+  }));
+}
+
+// Nørskov et al. (2005), Tabela I, ref. 9. Conversão de log₁₀(j₀ / A cm⁻²) para µA cm⁻².
+const metalExchangeCurrent = Object.freeze({Au: 10 ** (6 - 5.4), Pt: 10 ** (6 - 3.1), Ni: 10 ** (6 - 5.2)});
+let selectedMetal = "Au";
+const BV_ALPHA = 0.50;
+
+function butlerVolmerCurrent(j0, etaMillivolts, temperature, alpha) {
+  const scaledEta = F * (etaMillivolts / 1000) / (R * temperature);
+  return j0 * (Math.expm1((1 - alpha) * scaledEta) - Math.expm1(-alpha * scaledEta));
+}
+
+function metalCurrentLabel(value) {
+  if (value === 0 || Math.abs(value) >= 0.1) return number(value, value !== 0 && Math.abs(value) < 1 ? 2 : 1);
+  const exponent = Math.floor(Math.log10(Math.abs(value)));
+  const superscript = String(exponent).replace(/[-0-9]/g, digit => digit === "-" ? "⁻" : "⁰¹²³⁴⁵⁶⁷⁸⁹"[digit]);
+  return number(value / 10 ** exponent, 1) + " × 10" + superscript;
+}
+
+function renderMetals() {
+  const eta = Number(get("metal-eta").value);
+  const j0 = metalExchangeCurrent[selectedMetal];
+  const current = potential => butlerVolmerCurrent(j0, potential, TEMPERATURE, BV_ALPHA);
+  const minimum = current(-150);
+  const x = potential => 400 + 2 * potential;
+  const y = density => 28 + 142 * density / minimum;
+  const curve = Array.from({length: 31}, (_, index) => {
+    const potential = -150 + 5 * index;
+    return (index === 0 ? "M" : "L") + x(potential) + " " + y(current(potential));
+  }).join(" ");
+  write("metal-name", selectedMetal);
+  write("metal-j0", metalCurrentLabel(j0));
+  write("metal-eta-value", number(eta) + " mV");
+  write("metal-current", metalCurrentLabel(current(eta)));
+  write("metal-graph-top", "0");
+  write("metal-graph-mid", metalCurrentLabel(minimum / 2));
+  write("metal-graph-bottom", metalCurrentLabel(minimum));
+  write("metal-graph-title", "Polarização por Butler–Volmer de " + selectedMetal + ", de −150 a 0 mV");
+  get("metal-curve").setAttribute("d", curve);
+  get("metal-marker").setAttribute("cx", x(eta));
+  get("metal-marker").setAttribute("cy", y(current(eta)));
+}
+
+const metalButtons = [...document.querySelectorAll("[data-metal]")];
+for (const button of metalButtons) {
+  button.addEventListener("click", () => {
+    selectedMetal = button.dataset.metal;
+    for (const choice of metalButtons) choice.setAttribute("aria-pressed", String(choice === button));
+    renderMetals();
+  });
+}
+get("metal-eta").addEventListener("input", renderMetals);
+renderMetals();
+
+
+const sabatierPresets = [...document.querySelectorAll("[data-energy]")];
+let sabatierElapsed = 0;
+let sabatierStart = null;
+let sabatierAnimation = 0;
+
+function sabatierAxes(id, xTicks, yTicks, xTitle, yTitle, yDigits) {
+  const dimensions = surface(get(id));
+  if (!dimensions) return null;
+  const {context: ctx, width, height} = dimensions;
+  const left = 57, right = width - 15, top = 23, bottom = height - 39;
+  if (right <= left || bottom <= top) return null;
+  const [lowX, highX] = [xTicks[0], xTicks.at(-1)];
+  const [lowY, highY] = [yTicks[0], yTicks.at(-1)];
+  const x = value => left + (value - lowX) / (highX - lowX) * (right - left);
+  const y = value => bottom - (value - lowY) / (highY - lowY) * (bottom - top);
+  ctx.font = "12px system-ui, sans-serif";
+  ctx.fillStyle = "#26394c";
+  ctx.lineWidth = 1;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  for (const value of yTicks) {
+    ctx.strokeStyle = "#d6e1e9";
+    line(ctx, left, y(value), right, y(value));
+    ctx.fillText(number(value, yDigits), left - 6, y(value));
+  }
+  ctx.textAlign = "center";
+  for (const value of xTicks) {
+    ctx.strokeStyle = "#e5edf3";
+    line(ctx, x(value), top, x(value), bottom);
+    ctx.fillText(number(value, Number.isInteger(value) ? 0 : 1), x(value), bottom + 10);
+  }
+  ctx.fillText(xTitle, (left + right) / 2, height - 11);
+  ctx.textAlign = "left";
+  ctx.fillText(yTitle, left, 10);
+  ctx.strokeStyle = "#65788c";
+  line(ctx, left, top, left, bottom);
+  line(ctx, left, bottom, right, bottom);
+  return {ctx, x, y};
+}
+
+function drawSabatierVolcano(energy) {
+  const axes = sabatierAxes("sab-volcano", [-50, -25, 0, 25, 50], [-4.5, -3, -2, -1, 0],
+    "ΔG° de adsorção (kJ/mol de H)", "log₁₀ [j₀ / j₀(0)]", 1);
+  if (!axes) return;
+  const {ctx, x, y} = axes;
+  const logCurrent = value => Math.log10(sabatierExchange(value) / SABATIER_REFERENCE_J0);
+  ctx.beginPath();
+  ctx.moveTo(x(-50), y(logCurrent(-50)));
+  for (let step = 1; step <= 100; step++) {
+    const value = -50 + step;
+    ctx.lineTo(x(value), y(logCurrent(value)));
+  }
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = colors.volmer;
+  ctx.stroke();
+  for (const value of [-14.5, 0, 14.5]) circle(ctx, x(value), y(logCurrent(value)), 3, "white", colors.volmer);
+  circle(ctx, x(energy), y(logCurrent(energy)), 5, "#ad3e20", "white");
+}
+
+function drawSabatierMicro(scene) {
+  const dimensions = surface(get("sab-micro"));
+  if (!dimensions) return;
+  const {context: ctx, width, height} = dimensions;
+  const base = height * .72;
+  const spacing = (width - 24) / (scene.sites.length - 1);
+  const radius = Math.min(6, spacing * .35, height * .075);
+  const position = site => 12 + site * spacing;
+  ctx.fillStyle = "#eaf6f8";
+  ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = "#8ba7bc";
+  ctx.fillRect(0, base + radius * .7, width, height - base);
+  scene.sites.forEach((filled, site) => {
+    circle(ctx, position(site), base, radius, filled ? "#176b94" : "white", "#23526f");
+  });
+  ctx.font = "10px system-ui";
+  ctx.fillStyle = "#183b52";
+  ctx.fillText("○ sítio livre   ● H* adsorvido", 8, height - 5);
+
+  for (const event of scene.events) {
+    const first = position(event.sites[0]);
+    const last = position(event.sites.at(-1));
+    if (scene.time < event.reactAt + .24) {
+      ctx.lineWidth = 1.2;
+      for (const site of event.sites) circle(ctx, position(site), base, radius + 1.5, null, "#9e4422");
+    }
+    if (!event.reacted && event.stage !== "tafel") {
+      const progress = (scene.time - event.startAt) / (event.reactAt - event.startAt);
+      const y = 9 + (base - radius - 9) * progress;
+      circle(ctx, first, y, radius * .85, "#f7c29d", "#9e4422");
+      ctx.fillStyle = "#683519";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("+", first, y);
+      ctx.textAlign = "start";
+      ctx.textBaseline = "alphabetic";
+    }
+    if (event.reacted && event.stage !== "volmer") {
+      const progress = (scene.time - event.reactAt) / (event.endAt - event.reactAt);
+      const y = base - radius - (base - radius - 9) * progress;
+      molecule(ctx, (first + last) / 2, y, radius * .68);
+    }
+  }
+}
+
+let pathwayResult = null;
+let microModel;
+let microScene = null;
+let microSceneElapsed = 0;
+
+function renderPathwayReadings(energy, eta) {
+  pathwayResult = microModel;
+  const {theta, current, hydrogen, volmer, heyrovsky, tafel} = pathwayResult;
+  write("path-theta", number(theta, 4));
+  write("path-current", metalCurrentLabel(current));
+  for (const [field, value] of Object.entries({hydrogen, volmer, heyrovsky, tafel})) {
+    write("path-" + field, value !== 0 && value < .001 ? metalCurrentLabel(value) : number(value, 3));
+  }
+  if (hydrogen === 0) {
+    write("path-fractions", "Em η = 0, a produção líquida de H₂ é zero e a fração de cada via fica indefinida.");
+  } else {
+    const fraction = tafel / hydrogen;
+    write("path-fractions", "Na energia selecionada: Heyrovský " + percent(1 - fraction) + " · Tafel " + percent(fraction) + ".");
+  }
+  drawPathwayFraction(energy, eta, hydrogen ? tafel / hydrogen : null);
+}
+
+function drawPathwayFraction(energy, eta, fraction) {
+  const axes = sabatierAxes("path-chart", [-50, -25, 0, 25, 50], [0, 50, 100],
+    "ΔG° de adsorção (kJ/mol de H)", "Tafel (% do H₂ líquido)", 0);
+  if (!axes || fraction === null) return;
+  const {ctx, x, y} = axes;
+  ctx.strokeStyle = "#697987";
+  ctx.setLineDash([4, 4]);
+  line(ctx, x(-50), y(50), x(50), y(50));
+  ctx.setLineDash([]);
+  ctx.strokeStyle = colors.tafel;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let step = 0; step <= 100; step++) {
+    const point = -50 + step;
+    const result = parallelPathways(point, eta);
+    const height = y(100 * result.tafel / result.hydrogen);
+    if (step === 0) ctx.moveTo(x(point), height);
+    else ctx.lineTo(x(point), height);
+  }
+  ctx.stroke();
+  circle(ctx, x(energy), y(100 * fraction), 5, colors.tafel, "white");
+}
+
+function renderSabatier() {
+  const exploring = !get("pathways").hidden;
+  if (!exploring && get("sabatier").hidden) return;
+  const energy = Number(get("sab-energy").value);
+  const eta = Number(get("sab-eta").value);
+  const steady = sabatierStationary(energy, eta);
+  microModel = parallelPathways(energy, eta);
+  if (!microScene || sabatierElapsed === 0) microScene = createMicroSurface(microModel.theta);
+  write("sab-energy-value", number(energy, 1) + " kJ/mol");
+  write("sab-eta-value", number(eta) + " mV");
+  write("sab-j0", metalCurrentLabel(sabatierExchange(energy)));
+  write("sab-jss", metalCurrentLabel(steady));
+  for (const preset of sabatierPresets) {
+    preset.setAttribute("aria-pressed", String(energy === Number(preset.dataset.energy)));
+  }
+  write("sab-binding", energy < -11.6 ? "Adsorção forte" : energy > 11.6 ? "Adsorção fraca" : "Adsorção intermediária");
+  if (!exploring) {
+    pathwayResult = null;
+    drawSabatierVolcano(energy);
+  } else renderPathwayReadings(energy, eta);
+  renderSabatierScenes();
+}
+
+function renderSabatierScenes() {
+  const energy = Number(get("sab-energy").value);
+  const eta = Number(get("sab-eta").value);
+  const microIntensity = Math.sqrt(microModel.hydrogen / (microModel.hydrogen + 1));
+  // Ignore time spent in a background tab and avoid jumping over active events.
+  const delta = Math.min(.055, sabatierElapsed - microSceneElapsed);
+  microSceneElapsed = sabatierElapsed;
+  advanceMicroSurface(microScene, delta, microModel, microIntensity);
+  drawSabatierMicro(microScene);
+  const bubbleIntensity = pathwayResult ? microIntensity : sabatierBubbleIntensity(sabatierStationary(energy, eta));
+  drawBubbleScene("sab-macro", bubbleIntensity, sabatierElapsed, true);
+}
+
+function pauseSabatier() {
+  cancelAnimationFrame(sabatierAnimation);
+  sabatierStart = null;
+  write("sab-play", "Iniciar");
+}
+
+function animateSabatier(now) {
+  sabatierElapsed = Math.max(0, (now - sabatierStart) / 1000);
+  renderSabatierScenes();
+  sabatierAnimation = requestAnimationFrame(animateSabatier);
+}
+
+get("sab-energy").addEventListener("input", renderSabatier);
+get("sab-eta").addEventListener("input", renderSabatier);
+for (const preset of sabatierPresets) {
+  preset.addEventListener("click", () => {
+    get("sab-energy").value = preset.dataset.energy;
+    renderSabatier();
+  });
+}
+get("sab-play").addEventListener("click", () => {
+  if (sabatierStart !== null) { pauseSabatier(); return; }
+  sabatierStart = performance.now() - 1000 * sabatierElapsed;
+  write("sab-play", "Pausar");
+  sabatierAnimation = requestAnimationFrame(animateSabatier);
+});
+get("sab-reset").addEventListener("click", () => {
+  pauseSabatier();
+  sabatierElapsed = 0;
+  microSceneElapsed = 0;
+  renderSabatier();
+});
+
+function connectTabs(tablist, activate) {
+  const tabs = [...tablist.querySelectorAll("button")];
+  function select(tab) {
+    for (const button of tabs) {
+      button.setAttribute("aria-selected", String(button === tab));
+      button.tabIndex = button === tab ? 0 : -1;
+    }
+    activate(tab);
+  }
+  for (const [index, tab] of tabs.entries()) {
+    tab.addEventListener("click", () => select(tab));
+    tab.addEventListener("keydown", event => {
+      const last = tabs.length - 1;
+      const target = {
+        ArrowLeft: tabs[(index + last) % tabs.length], ArrowRight: tabs[(index + 1) % tabs.length],
+        Home: tabs[0], End: tabs[last],
+      }[event.key];
+      if (!target) return;
+      event.preventDefault();
+      select(target);
+      target.focus();
+    });
+  }
+}
+
+const sabatierControls = document.querySelector(".sabatier-controls");
+const sabatierDisplay = document.querySelector(".sabatier-display");
+
+connectTabs(document.querySelector(".tabs"), tab => {
+  pause();
+  pauseSabatier();
+  for (const panel of document.querySelectorAll("main > [role=tabpanel]")) {
+    panel.hidden = panel.id !== tab.getAttribute("aria-controls");
+  }
+  if (tab.id === "tab-pathways" || tab.id === "tab-sabatier") {
+    const exploring = tab.id === "tab-pathways";
+    get(exploring ? "pathways" : "sabatier").append(sabatierControls, sabatierDisplay);
+    get("sab-pathways").hidden = !exploring;
+    get("sab-global-values").hidden = exploring;
+    get("sab-conditions").hidden = exploring;
+    get("sab-activity").hidden = exploring;
+    write("sab-scene-note", exploring
+      ? "As taxas líquidas orientam a frequência dos eventos. As bolhas acompanham a produção total de H₂."
+      : "A superfície ilustra as vias simultâneas. As bolhas acompanham a corrente estacionária do modelo de Sabatier.");
+    renderSabatier();
+  }
+  render(elapsed);
+});
+connectTabs(document.querySelector(".switcher"), tab => {
+  panels.dataset.view = tab.dataset.view;
+  render(elapsed);
+});
+
+function fillParameters(values) {
+  for (const [name, value] of Object.entries(values)) {
+    const input = parameterForm.elements.namedItem(name);
+    input.value = value;
+  }
+}
+
+get("open-advanced").addEventListener("click", () => {
+  pause();
+  fillParameters(parameters);
+  get("advanced").showModal();
+});
+get("defaults").addEventListener("click", () => fillParameters(DEFAULTS));
+parameterForm.addEventListener("submit", event => {
+  event.preventDefault();
+  parameters = Object.fromEntries(Object.keys(DEFAULTS).map(name => {
+    const input = parameterForm.elements.namedItem(name);
+    return [name, Number(input.value)];
+  }));
+  get("advanced").close();
+  recalculate();
+});
+for (const control of document.querySelectorAll("[data-open-dialog]")) {
+  control.addEventListener("click", () => { pause(); get(control.dataset.openDialog).showModal(); });
+}
+for (const control of document.querySelectorAll("[data-close]")) {
+  control.addEventListener("click", () => get(control.dataset.close).close());
+}
+
+let activeHelp = null;
+function hideHelp() {
+  if (activeHelp) delete activeHelp.dataset.open;
+  activeHelp = null;
+}
+for (const [index, help] of [...document.querySelectorAll("[data-tip]")].entries()) {
+  const trigger = document.createElement("button");
+  const tip = document.createElement("span");
+  tip.className = "tip";
+  tip.id = "help-tip-" + index;
+  tip.setAttribute("role", "tooltip");
+  tip.textContent = help.dataset.tip;
+  trigger.textContent = "?";
+  trigger.type = "button";
+  trigger.setAttribute("aria-label", "Ajuda sobre " + help.closest(".pane-header").querySelector("h2, h3").textContent);
+  trigger.setAttribute("aria-describedby", tip.id);
+  help.append(trigger, tip);
+  function show() {
+    hideHelp();
+    help.dataset.open = "";
+    activeHelp = help;
+    const anchor = trigger.getBoundingClientRect();
+    const bounds = tip.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(innerWidth - bounds.width - 8, anchor.right - bounds.width)) + "px";
+    tip.style.top = (anchor.bottom + bounds.height + 6 < innerHeight ? anchor.bottom + 6 : anchor.top - bounds.height - 6) + "px";
+  }
+  trigger.addEventListener("pointerenter", event => { if (event.pointerType === "mouse") show(); });
+  trigger.addEventListener("pointerleave", () => { if (!trigger.matches(":focus-visible") && activeHelp === help) hideHelp(); });
+  trigger.addEventListener("focus", () => { if (trigger.matches(":focus-visible")) show(); });
+  trigger.addEventListener("blur", () => { if (activeHelp === help) hideHelp(); });
+  trigger.addEventListener("click", show);
+}
+document.addEventListener("pointerdown", event => { if (!event.target.closest(".help")) hideHelp(); });
+document.addEventListener("keydown", event => { if (event.key === "Escape") hideHelp(); });
+
+get("play").addEventListener("click", () => {
+  if (started !== null) { pause(); return; }
+  if (elapsed >= DISPLAY_DURATION) elapsed = 0;
+  started = performance.now() - 1000 * elapsed;
+  write("play", "Pausar");
+  animation = requestAnimationFrame(frame);
+});
+get("reset").addEventListener("click", reset);
+get("route").addEventListener("change", recalculate);
+get("eta").addEventListener("input", recalculate);
+get("eq-eta").addEventListener("input", renderEquilibrium);
+get("eq-temp").addEventListener("input", renderEquilibrium);
+window.addEventListener("resize", () => { hideHelp(); render(elapsed); renderSabatier(); });
+
+renderEquilibrium();
+recalculate();
+renderSabatier();
+</script>
+</body>
+</html>
